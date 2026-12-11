@@ -1,7 +1,13 @@
-const SignUp = () => {
-  return (
-    <div>SignUp</div>
-  )
-}
+import { useNavigate } from 'react-router-dom';
+import Login from './Login';
 
-export default SignUp
+export default function SignUp() {
+  const navigate = useNavigate();
+
+  return (
+    <Login
+      mode="signup"
+      onAuthSuccess={() => navigate('/dashboard', { replace: true })}
+    />
+  );
+}

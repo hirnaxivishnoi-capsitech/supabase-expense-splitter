@@ -10,6 +10,7 @@ export interface Group {
   name: string;
   created_by: string;
   created_at: string;
+  archived_at?: string | null;
 }
 
 export interface GroupMember {

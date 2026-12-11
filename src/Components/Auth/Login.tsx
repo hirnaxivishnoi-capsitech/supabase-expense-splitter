@@ -1,257 +1,292 @@
-import React, { useState } from "react";
-import {
-  Card,
-  Field,
-  Input,
-  Button,
-  Text,
-  Link,
-} from "@fluentui/react-components";
-import { supabase } from "../../supabase-client";
-import type { Session } from "@supabase/supabase-js";
-import { useStyles } from "../AddCustomer";
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from '../../supabase-client';
 
 interface LoginFormProps {
   onAuthSuccess: (session: Session | null) => void;
+  mode?: 'login' | 'signup';
 }
 
-type AuthMethod = "email" | "phone";
+type AuthMethod = 'email' | 'phone';
 
-export default function LoginForm({ onAuthSuccess }: LoginFormProps) {
-  const styles = useStyles();
-  const [authMethod, setAuthMethod] = useState<AuthMethod>("email");
-  const [isSignUp, setIsSignUp] = useState(false);
-
-  // Email states
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
-  // Phone states
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
+export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormProps) {
+  const [authMethod, setAuthMethod] = useState<AuthMethod>('email');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState<'error' | 'success'>('success');
+  const isSignUp = mode === 'signup';
 
-  const handleEmailSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setLoading(true);
-    setMessage("");
+    setMessage('');
 
     if (isSignUp) {
-      const { data, error } = await supabase.auth.signUp({ email, password });
-      if (error) {
-        setMessage(`Error: ${error.message}`);
-      } else if (data.user && data.session === null) {
-        setMessage("Sign up successful! Check your email for verification.");
-      } else {
-        setMessage("Sign up successful!");
-      }
-    } else {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: { data: { name: name.trim() } },
       });
+
       if (error) {
-        setMessage(`Error: ${error.message}`);
-      } else {
+        setMessageType('error');
+        setMessage(error.message);
+      } else if (data.session) {
         onAuthSuccess(data.session);
-        setMessage("Successfully signed in!");
-      }
-    }
-    setLoading(false);
-  };
-
-  const handlePhoneSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage("");
-
-    if (!otpSent) {
-      debugger
-      // Step 1: Send OTP to the phone number
-      const { error } = await supabase.auth.signInWithOtp({
-        phone: phone,
-      });
-
-      if (error) {
-        setMessage(`Error: ${error.message}`);
       } else {
-        setOtpSent(true);
-        setMessage("OTP sent! Please check your phone.");
+        setMessageType('success');
+        setMessage('Account created. Check your email to verify your address.');
       }
     } else {
-      // Step 2: Verify the OTP code entered by the user
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone: phone,
-        token: otp,
-        type: "sms",
-      });
-
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setMessage(`Error: ${error.message}`);
+        setMessageType('error');
+        setMessage(error.message);
       } else {
         onAuthSuccess(data.session);
-        setMessage("Successfully signed in!");
       }
     }
+
     setLoading(false);
   };
 
-  const resetForm = () => {
-    setMessage("");
+  const handlePhoneSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true);
+    setMessage('');
+
+    if (!otpSent) {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone,
+        options: isSignUp ? { data: { name: name.trim() } } : undefined,
+      });
+
+      if (error) {
+        setMessageType('error');
+        setMessage(error.message);
+      } else {
+        setOtpSent(true);
+        setMessageType('success');
+        setMessage('Verification code sent. Check your phone.');
+      }
+    } else {
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone,
+        token: otp,
+        type: 'sms',
+      });
+
+      if (error) {
+        setMessageType('error');
+        setMessage(error.message);
+      } else {
+        onAuthSuccess(data.session);
+      }
+    }
+
+    setLoading(false);
+  };
+
+  const changeMethod = (method: AuthMethod) => {
+    setAuthMethod(method);
+    setMessage('');
     setOtpSent(false);
-    setOtp("");
+    setOtp('');
   };
 
   return (
-    <div className={styles.formCenter}>
-      <Card style={{ width: "400px", padding: "24px", gap: "16px" }}>
-        <Text as="h1" font="numeric" size={600} weight="semibold">
-          {authMethod === "email"
-            ? isSignUp
-              ? "Create an Account"
-              : "Sign In"
-            : "Sign In with Phone"}
-        </Text>
+    <div className="auth-page">
+      <header className="auth-topbar">
+        <Link to="/login" className="brand">
+          <span className="brand-mark" aria-hidden="true">↗</span>
+          <span>Splitwise</span>
+        </Link>
+        <span className="auth-topbar-note">Simple, fair expense sharing</span>
+      </header>
 
-        {/* Switch between Email and Phone Auth */}
-        <div style={{ display: "flex", gap: "10px", marginBottom: "8px" }}>
-          <Link
-            onClick={() => {
-              setAuthMethod("email");
-              resetForm();
-            }}
-            style={{ fontWeight: authMethod === "email" ? "bold" : "normal" }}
-          >
-            Use Email
-          </Link>
-          <Text>|</Text>
-          <Link
-            onClick={() => {
-              setAuthMethod("phone");
-              resetForm();
-            }}
-            style={{ fontWeight: authMethod === "phone" ? "bold" : "normal" }}
-          >
-            Use Phone
-          </Link>
-        </div>
-
-        {authMethod === "email" ? (
-          /* Email Form Flow */
-          <form
-            onSubmit={handleEmailSubmit}
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-          >
-            <Field label="Email Address" required>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </Field>
-
-            <Field label="Password" required>
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </Field>
-
-            <Button appearance="primary" type="submit" disabled={loading}>
-              {loading ? "Processing..." : isSignUp ? "Sign Up" : "Sign In"}
-            </Button>
-          </form>
-        ) : (
-          /* Phone Form Flow */
-          <form
-            onSubmit={handlePhoneSubmit}
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-          >
-            <Field
-              label="Phone Number"
-              required
-              validationMessage="Include country code (e.g. +1234567890)"
-            >
-              <Input
-                type="tel"
-                placeholder="+1234567890"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                disabled={otpSent || loading}
-                required
-              />
-            </Field>
-
-            {otpSent && (
-              <Field label="Verification Code (OTP)" required>
-                <Input
-                  type="text"
-                  placeholder="6-digit code"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  required
-                />
-              </Field>
-            )}
-
-            <Button appearance="primary" type="submit" disabled={loading}>
-              {loading
-                ? "Processing..."
-                : !otpSent
-                  ? "Send Verification Code"
-                  : "Verify & Sign In"}
-            </Button>
-
-            {otpSent && (
-              <Link
-                style={{ textAlign: "center", fontSize: "12px" }}
-                onClick={() => {
-                  setOtpSent(false);
-                  setOtp("");
-                }}
-              >
-                Change Phone Number
-              </Link>
-            )}
-          </form>
-        )}
-
-        {message && (
-          <Text
-            style={{
-              marginTop: "10px",
-              color: message.startsWith("Error") ? "#d13438" : "#107c41",
-            }}
-          >
-            {message}
-          </Text>
-        )}
-
-        {/* Toggle Sign Up / Sign In link only visible for Email Method */}
-        {authMethod === "email" && (
-          <div style={{ textAlign: "center", marginTop: "12px" }}>
-            <Text>
-              {isSignUp
-                ? "Already have an account? "
-                : "Don't have an account? "}
-              <Link
-                onClick={() => {
-                  setIsSignUp(!isSignUp);
-                  setMessage("");
-                }}
-              >
-                {isSignUp ? "Sign In" : "Sign Up"}
-              </Link>
-            </Text>
+      <main className="auth-main">
+        <section className="auth-promo">
+          <span className="auth-promo-orbit auth-orbit-one" />
+          <span className="auth-promo-orbit auth-orbit-two" />
+          <div className="auth-promo-content">
+            <span className="auth-promo-label">LESS SETTLING. MORE LIVING.</span>
+            <h1>Good times are better when money is simple.</h1>
+            <p>Keep shared expenses clear, balanced, and stress-free — wherever life takes you.</p>
+            <div className="auth-promo-note">
+              <span className="auth-check" aria-hidden="true">✓</span>
+              One place for groups, expenses, and balances
+            </div>
           </div>
-        )}
-      </Card>
+        </section>
+
+        <section className="auth-form-wrap">
+          <div className="auth-form-card">
+            <span className="auth-form-icon" aria-hidden="true">{isSignUp ? '✦' : '↗'}</span>
+            <p className="eyebrow">{isSignUp ? 'GET STARTED' : 'WELCOME BACK'}</p>
+            <h2>{isSignUp ? 'Create your account' : 'Sign in to Splitwise'}</h2>
+            <p className="auth-form-intro">
+              {isSignUp
+                ? 'A better way to keep shared spending in sync.'
+                : 'Your groups and expenses are right where you left them.'}
+            </p>
+
+            <div className="auth-method-tabs" role="tablist" aria-label="Sign-in method">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMethod === 'email'}
+                className={authMethod === 'email' ? 'auth-method-tab active' : 'auth-method-tab'}
+                onClick={() => changeMethod('email')}
+              >
+                Email
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMethod === 'phone'}
+                className={authMethod === 'phone' ? 'auth-method-tab active' : 'auth-method-tab'}
+                onClick={() => changeMethod('phone')}
+              >
+                Phone
+              </button>
+            </div>
+
+            {authMethod === 'email' ? (
+              <form className="auth-form" onSubmit={handleEmailSubmit}>
+                {isSignUp && (
+                  <div className="auth-field">
+                    <label htmlFor="signup-name">Your name</label>
+                    <input
+                      id="signup-name"
+                      className="modern-input"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Alex Morgan"
+                      autoComplete="name"
+                      required
+                    />
+                  </div>
+                )}
+                <div className="auth-field">
+                  <label htmlFor="auth-email">Email address</label>
+                  <input
+                    id="auth-email"
+                    className="modern-input"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+                <div className="auth-field">
+                  <label htmlFor="auth-password">Password</label>
+                  <input
+                    id="auth-password"
+                    className="modern-input"
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="At least 6 characters"
+                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    minLength={6}
+                    required
+                  />
+                </div>
+                <button className="primary-action auth-submit" type="submit" disabled={loading}>
+                  {loading
+                    ? 'Please wait…'
+                    : isSignUp ? 'Create account' : 'Sign in'}
+                  {!loading && <span aria-hidden="true">→</span>}
+                </button>
+              </form>
+            ) : (
+              <form className="auth-form" onSubmit={handlePhoneSubmit}>
+                {isSignUp && (
+                  <div className="auth-field">
+                    <label htmlFor="phone-signup-name">Your name</label>
+                    <input
+                      id="phone-signup-name"
+                      className="modern-input"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder="Alex Morgan"
+                      required
+                    />
+                  </div>
+                )}
+                <div className="auth-field">
+                  <label htmlFor="auth-phone">Phone number</label>
+                  <input
+                    id="auth-phone"
+                    className="modern-input"
+                    type="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    placeholder="+1 555 010 1234"
+                    autoComplete="tel"
+                    disabled={otpSent || loading}
+                    required
+                  />
+                </div>
+                {otpSent && (
+                  <div className="auth-field">
+                    <label htmlFor="auth-otp">Verification code</label>
+                    <input
+                      id="auth-otp"
+                      className="modern-input"
+                      value={otp}
+                      onChange={(event) => setOtp(event.target.value)}
+                      placeholder="Enter your code"
+                      autoComplete="one-time-code"
+                      required
+                    />
+                  </div>
+                )}
+                <button className="primary-action auth-submit" type="submit" disabled={loading}>
+                  {loading ? 'Please wait…' : otpSent ? 'Verify and continue' : 'Send verification code'}
+                  {!loading && <span aria-hidden="true">→</span>}
+                </button>
+                {otpSent && (
+                  <button
+                    className="auth-text-button"
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtp('');
+                    }}
+                  >
+                    Change phone number
+                  </button>
+                )}
+              </form>
+            )}
+
+            {message && (
+              <p className={messageType === 'error' ? 'auth-message error' : 'auth-message success'} role="status">
+                {message}
+              </p>
+            )}
+
+            <p className="auth-switch">
+              {isSignUp ? 'Already have an account?' : 'New to Splitwise?'}{' '}
+              <Link to={isSignUp ? '/login' : '/signup'}>
+                {isSignUp ? 'Sign in' : 'Create an account'}
+              </Link>
+            </p>
+            <p className="auth-terms">By continuing, you agree to use Splitwise responsibly with your group.</p>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

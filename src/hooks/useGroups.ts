@@ -9,6 +9,7 @@ interface UseGroupsResult {
   loading: boolean;
   error: string | null;
   createGroup: (name: string) => Promise<Group | null>;
+  restoreGroup: (groupId: string) => Promise<boolean>;
 }
 
 export function useGroups(): UseGroupsResult {
@@ -72,11 +73,38 @@ export function useGroups(): UseGroupsResult {
       return null;
     }
 
-    await supabase
+    const { error: memberError } = await supabase
       .from("group_members")
       .insert([{ group_id: data.id, user_id: user.id }]);
+    if (memberError) {
+      setError(memberError.message);
+      return null;
+    }
     await refresh();
     return data as Group;
+  };
+
+  const restoreGroup = async (groupId: string): Promise<boolean> => {
+    if (!user) return false;
+    const { data, error: restoreError } = await supabase
+      .from("groups")
+      .update({ archived_at: null })
+      .eq("id", groupId)
+      .eq("created_by", user.id)
+      .select("id")
+      .maybeSingle();
+
+    if (restoreError) {
+      setError(restoreError.message);
+      return false;
+    }
+    if (!data) {
+      setError("Only the group creator can restore this group.");
+      return false;
+    }
+
+    await refresh();
+    return true;
   };
 
   return {
@@ -84,5 +112,6 @@ export function useGroups(): UseGroupsResult {
     loading,
     error,
     createGroup,
+    restoreGroup,
   };
 }

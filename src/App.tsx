@@ -138,6 +138,7 @@ import ProtectedRoute from './Components/Common/ProtectedRoute';
 import Dashboard from './Components/Dashboard/Dashboard';
 import GroupDetail from './Components/Group/GroupDetail';
 import SignUp from './Components/Auth/SignUp';
+import Profile from './Components/Profile';
 
 function LoginRoute() {
   const navigate = useNavigate();
@@ -161,6 +162,7 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/groups/:groupId" element={<GroupDetail />} />
+            <Route path="/profile" element={<Profile />} />
           </Route>
 
           {/* Default route */}

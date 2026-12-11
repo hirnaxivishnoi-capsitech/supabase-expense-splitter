@@ -11,29 +11,30 @@ export default function SettlementView({
   settlements,
 }: SettlementViewProps) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-      <div style={{ background: '#fff', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px' }}>
-        <strong>Balances</strong>
+    <div className="settlement-grid">
+      <section className="surface-card settlement-card">
+        <h2 className="settlement-title">Group balances</h2>
         {balances.map((balance) => (
-          <div key={balance.userId} style={{ display: 'flex', justifyContent: 'space-between', marginTop: '10px' }}>
+          <div key={balance.userId} className="balance-row">
             <span>{balance.userName}</span>
-            <strong style={{ color: balance.balance >= 0 ? '#107c41' : '#d13438' }}>
+            <strong className={balance.balance >= 0 ? 'balance-positive' : 'balance-negative'}>
               {balance.balance >= 0 ? '+' : ''}{balance.balance.toFixed(2)}
             </strong>
           </div>
         ))}
-      </div>
-      <div style={{ background: '#fff', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px' }}>
-        <strong>Settlements</strong>
+        {balances.length === 0 && <div className="inline-hint">Balances appear when members and expenses are added.</div>}
+      </section>
+      <section className="surface-card settlement-card">
+        <h2 className="settlement-title">Suggested settlements</h2>
         {settlements.length === 0 ? (
-          <div style={{ marginTop: '10px', color: '#616161' }}>All settled</div>
+          <div className="all-settled">✓ Everyone is settled up</div>
         ) : settlements.map((settlement, index) => (
-          <div key={`${settlement.fromUserId}-${settlement.toUserId}-${index}`} style={{ marginTop: '10px', textAlign: 'left' }}>
-            {settlement.fromUserName} pays {settlement.toUserName}{' '}
+          <div key={`${settlement.fromUserId}-${settlement.toUserId}-${index}`} className="settlement-row">
+            <span><strong>{settlement.fromUserName}</strong> pays <strong>{settlement.toUserName}</strong></span>
             <strong>{settlement.amount.toFixed(2)}</strong>
           </div>
         ))}
-      </div>
+      </section>
     </div>
   );
 }

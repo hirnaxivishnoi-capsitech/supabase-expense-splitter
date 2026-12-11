@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Button, Card, Field, Input, Text } from '@fluentui/react-components';
+import { useEffect, useState } from 'react';
 import type { Group, User } from "../../types";
 
 
@@ -22,6 +21,11 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
   const [participantIds, setParticipantIds] = useState<string[]>(members.map((member) => member.id));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setParticipantIds(members.map((member) => member.id));
+    setPayerId((current) => current || members[0]?.id || '');
+  }, [members]);
 
   const toggleParticipant = (userId: string) => {
     setParticipantIds((current) =>
@@ -53,31 +57,58 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
   };
 
   return (
-    <Card style={{ padding: '20px' }}>
-      <Text as="h2" size={500} weight="semibold">Add expense to {group.name}</Text>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-        <Field label="Description">
-          <Input value={description} onChange={(event) => setDescription(event.target.value)} />
-        </Field>
-        <Field label="Amount">
-          <Input type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
-        </Field>
-        <Field label="Paid by">
+    <section className="surface-card add-expense-card">
+      <div className="card-heading">
+        <div>
+          <h2>Add an expense</h2>
+          <span>For {group.name}</span>
+        </div>
+      </div>
+      <form onSubmit={handleSubmit} className="expense-form">
+        <div>
+          <label className="form-label" htmlFor="expense-description">What was it for?</label>
+          <input
+            id="expense-description"
+            className="modern-input"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Dinner, groceries, tickets…"
+            required
+          />
+        </div>
+        <div>
+          <label className="form-label" htmlFor="expense-amount">Amount</label>
+          <input
+            id="expense-amount"
+            className="modern-input"
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            placeholder="0.00"
+            required
+          />
+        </div>
+        <div>
+          <label className="form-label" htmlFor="expense-payer">Paid by</label>
           <select
+            id="expense-payer"
+            className="modern-select"
             value={payerId}
             onChange={(event) => setPayerId(event.target.value)}
-            style={{ height: '32px', borderRadius: '4px', border: '1px solid #d1d1d1', padding: '0 8px' }}
+            required
           >
-            <option value="">Select member</option>
+            <option value="">Choose a member</option>
             {members.map((member) => (
               <option key={member.id} value={member.id}>{member.name || member.email}</option>
             ))}
           </select>
-        </Field>
-        <fieldset style={{ border: 0, padding: 0, textAlign: 'left' }}>
-          <legend>Split between</legend>
+        </div>
+        <p className="split-label">Split between</p>
+        <div className="member-list">
           {members.map((member) => (
-            <label key={member.id} style={{ display: 'block', marginTop: '6px' }}>
+            <label key={member.id} className="member-option">
               <input
                 type="checkbox"
                 checked={participantIds.includes(member.id)}
@@ -86,10 +117,13 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
               {member.name || member.email}
             </label>
           ))}
-        </fieldset>
-        {error && <Text style={{ color: '#d13438' }}>{error}</Text>}
-        <Button appearance="primary" type="submit" disabled={saving}>Add expense</Button>
+        </div>
+        {error && <p className="message-error" role="alert">{error}</p>}
+        <button className="primary-action" type="submit" disabled={saving || members.length === 0}>
+          {saving ? 'Saving expense…' : '＋ Add expense'}
+        </button>
+        {members.length === 0 && <span className="inline-hint">Add group members before logging expenses.</span>}
       </form>
-    </Card>
+    </section>
   );
 }
