@@ -86,7 +86,7 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
           />
         </div>
         <div>
-          <label className="form-label" htmlFor="expense-amount">Amount</label>
+          <label className="form-label" htmlFor="expense-amount">Amount (₹)</label>
           <input
             id="expense-amount"
             className="modern-input"

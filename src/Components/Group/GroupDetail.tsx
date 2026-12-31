@@ -11,6 +11,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useExpenses } from '../../hooks/useExpenses';
 import { useSettlements } from '../../hooks/useSettlements';
 import { calculateBalances, calculateSettlements } from '../../services/calculations';
+import { formatINR } from '../../services/currency';
 import type { ExpenseParticipant, Group, Settlement, User } from '../../types';
 
 // Phone lookup is temporarily disabled along with phone auth.
@@ -354,7 +355,7 @@ export default function GroupDetail() {
                   <span>{members.length === 1 ? 'member' : 'members'}</span>
                 </div>
                 <div className="mini-stat">
-                  <strong>{totalExpenses.toFixed(2)}</strong>
+                  <strong>{formatINR(totalExpenses)}</strong>
                   <span>total spent</span>
                 </div>
               </div>

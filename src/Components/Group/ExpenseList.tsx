@@ -1,4 +1,5 @@
 import type { Expense } from '../../types';
+import { formatINR } from '../../services/currency';
 
 interface ExpenseListProps {
   expenses: Expense[];
@@ -16,7 +17,7 @@ export default function ExpenseList({
       {expenses.map((expense) => (
         <div key={expense.id} className="expense-row">
           <div className="expense-description">
-            <span className="expense-symbol" aria-hidden="true">$</span>
+            <span className="expense-symbol" aria-label="Indian rupees">₹</span>
             <div>
               <strong>{expense.description}</strong>
               <span>{new Date(`${expense.date}T00:00:00`).toLocaleDateString(undefined, {
@@ -26,7 +27,7 @@ export default function ExpenseList({
               })}</span>
             </div>
           </div>
-          <strong className="expense-amount">{Number(expense.amount).toFixed(2)}</strong>
+          <strong className="expense-amount">{formatINR(Number(expense.amount))}</strong>
         </div>
       ))}
     </div>

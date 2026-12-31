@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Balance, RecordedSettlement, Settlement, User } from "../../types";
+import { formatINR } from '../../services/currency';
 
 interface SettlementViewProps {
   balances: Balance[];
@@ -52,7 +53,7 @@ export default function SettlementView({
             <div key={balance.userId} className="balance-row">
               <span>{balance.userName}</span>
               <strong className={balance.balance >= 0 ? 'balance-positive' : 'balance-negative'}>
-                {balance.balance >= 0 ? '+' : ''}{balance.balance.toFixed(2)}
+                {balance.balance >= 0 ? '+' : ''}{formatINR(balance.balance)}
               </strong>
             </div>
           ))}
@@ -72,7 +73,7 @@ export default function SettlementView({
               <div key={key} className="settlement-row">
                 <div className="settlement-row-copy">
                   <span><strong>{settlement.fromUserName}</strong> pays <strong>{settlement.toUserName}</strong></span>
-                  <strong className="tabular-num">{settlement.amount.toFixed(2)}</strong>
+                  <strong className="tabular-num">{formatINR(settlement.amount)}</strong>
                 </div>
                 {!readOnly && onSettle && (
                   <button
@@ -118,7 +119,7 @@ export default function SettlementView({
                     </small>
                   </div>
                   <div className="settlement-history-right">
-                    <strong className="balance-positive tabular-num">{Number(item.amount).toFixed(2)}</strong>
+                    <strong className="balance-positive tabular-num">{formatINR(Number(item.amount))}</strong>
                     {canUndo && (
                       <button
                         type="button"

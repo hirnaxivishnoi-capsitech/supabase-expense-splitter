@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { jsPDF as JsPDF } from 'jspdf';
 import type { Balance, Expense, ExpenseParticipant, Group, Settlement, User } from '../../types';
+import { formatINRForPdf } from '../../services/currency';
 
 interface GroupReportProps {
   group: Group;
@@ -83,7 +84,7 @@ async function createGroupPdf({
   y = 55;
 
   addSection('AT A GLANCE');
-  addText(`Total spent: ${totalExpenses.toFixed(2)}     Expenses: ${expenses.length}     Members: ${members.length}`, {
+  addText(`Total spent: ${formatINRForPdf(totalExpenses)}     Expenses: ${expenses.length}     Members: ${members.length}`, {
     size: 11,
     bold: true,
     gap: 4,
@@ -101,12 +102,12 @@ async function createGroupPdf({
           const member = members.find((candidate) => candidate.id === participant.user_id);
           const memberName = member?.name || member?.email || member?.phone;
           return memberName
-            ? `${memberName} ${Number(participant.amount_owed).toFixed(2)}`
+            ? `${memberName} ${formatINRForPdf(Number(participant.amount_owed))}`
             : null;
         })
         .filter((split): split is string => Boolean(split));
       ensureSpace(18);
-      addText(`${expense.description}  ·  ${Number(expense.amount).toFixed(2)}`, { size: 11, bold: true, gap: 1 });
+      addText(`${expense.description}  ·  ${formatINRForPdf(Number(expense.amount))}`, { size: 11, bold: true, gap: 1 });
       addText(
         `${expense.date}  ·  Paid by ${payer?.name || payer?.email || payer?.phone || 'Unknown member'}  ·  Split: ${splitDetails.join(', ') || 'No participants listed'}`,
         { size: 8, color: [105, 117, 109], gap: 3 },
@@ -133,7 +134,7 @@ async function createGroupPdf({
     addText('Balances will appear once expenses are split.', { color: [120, 130, 124] });
   } else {
     balances.forEach((balance) => {
-      addText(`${balance.userName}: ${balance.balance >= 0 ? '+' : ''}${balance.balance.toFixed(2)}`, {
+      addText(`${balance.userName}: ${balance.balance >= 0 ? '+' : ''}${formatINRForPdf(balance.balance)}`, {
         size: 9,
         color: balance.balance >= 0 ? [15, 118, 110] : [185, 28, 28],
       });
@@ -146,7 +147,7 @@ async function createGroupPdf({
   } else {
     settlements.forEach((settlement) => {
       addText(
-        `${settlement.fromUserName} pays ${settlement.toUserName}: ${settlement.amount.toFixed(2)}`,
+        `${settlement.fromUserName} pays ${settlement.toUserName}: ${formatINRForPdf(settlement.amount)}`,
         { size: 9 },
       );
     });
