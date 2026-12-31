@@ -1501,6 +1501,55 @@ button {
   gap: 14px;
 }
 
+.google-auth-button {
+  width: 100%;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.google-auth-button:hover:not(:disabled) {
+  border-color: var(--navy-border);
+  background: var(--surface-muted);
+}
+
+.google-auth-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.google-auth-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: '';
+}
+
 .auth-field label {
   display: block;
   margin-bottom: 6px;
