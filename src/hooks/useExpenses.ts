@@ -50,6 +50,7 @@ export function useExpenses(
 
   const addExpense = async (expense: NewExpense): Promise<Expense | null> => {
     const { participant_ids, ...expenseRow } = expense;
+    setError(null);
     const { data, error: expenseError } = await supabase
       .from("expenses")
       .insert([{
@@ -65,18 +66,21 @@ export function useExpenses(
     }
 
     if (participant_ids.length > 0) {
-      const amountPerPerson = Math.round((Number(expense.amount) / participant_ids.length) * 100) / 100;
-      const participants = participant_ids.map((user_id) => ({
+      const totalCents = Math.round(Number(expense.amount) * 100);
+      const baseCents = Math.floor(totalCents / participant_ids.length);
+      const remainder = totalCents - baseCents * participant_ids.length;
+      const participants = participant_ids.map((user_id, index) => ({
         expense_id: data.id,
         user_id,
-        amount_owed: amountPerPerson,
+        amount_owed: (baseCents + (index < remainder ? 1 : 0)) / 100,
       }));
       const { error: participantError } = await supabase
         .from("expense_participants")
         .insert(participants);
       if (participantError) {
         setError(participantError.message);
-        return data as Expense;
+        await refresh();
+        return null;
       }
     }
 

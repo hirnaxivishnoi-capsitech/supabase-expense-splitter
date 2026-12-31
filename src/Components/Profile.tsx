@@ -70,7 +70,12 @@ export default function Profile() {
     const { error: profileError } = await supabase
       .from('users')
       .upsert(
-        { id: user.id, email: user.email, name: normalizedName },
+        {
+          id: user.id,
+          email: user.email ?? null,
+          phone: user.phone ?? null,
+          name: normalizedName,
+        },
         { onConflict: 'id' },
       );
 
@@ -84,12 +89,12 @@ export default function Profile() {
     setSaving(false);
   };
 
-  const displayName = name || user?.email?.split('@')[0] || 'Your profile';
+  const displayName = name || user?.email?.split('@')[0] || user?.phone || 'Your profile';
 
   return (
     <div className="app-shell">
       <Header
-        title="Splitwise"
+        title="Ekvaro"
         action={
           <>
             <Link to="/dashboard" className="secondary-action">All groups</Link>
@@ -135,15 +140,28 @@ export default function Profile() {
                   required
                 />
               </div>
-              <div className="profile-field">
-                <label className="form-label" htmlFor="profile-email">Email address</label>
-                <input
-                  id="profile-email"
-                  className="modern-input profile-readonly"
-                  value={user?.email ?? ''}
-                  readOnly
-                />
-              </div>
+              {user?.email && (
+                <div className="profile-field">
+                  <label className="form-label" htmlFor="profile-email">Email address</label>
+                  <input
+                    id="profile-email"
+                    className="modern-input profile-readonly"
+                    value={user.email}
+                    readOnly
+                  />
+                </div>
+              )}
+              {user?.phone && (
+                <div className="profile-field">
+                  <label className="form-label" htmlFor="profile-phone">Phone number</label>
+                  <input
+                    id="profile-phone"
+                    className="modern-input profile-readonly"
+                    value={user.phone}
+                    readOnly
+                  />
+                </div>
+              )}
               {message && (
                 <p className={messageIsError ? 'message-error' : 'member-success'} role="status">
                   {message}

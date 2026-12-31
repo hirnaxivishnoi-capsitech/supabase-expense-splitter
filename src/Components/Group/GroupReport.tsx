@@ -52,31 +52,35 @@ async function createGroupPdf({
   };
 
   const addSection = (title: string) => {
-    ensureSpace(13);
+    ensureSpace(14);
     y += 3;
-    pdf.setFillColor(232, 244, 237);
-    pdf.roundedRect(margin, y - 5, contentWidth, 9, 2, 2, 'F');
+    pdf.setFillColor(241, 245, 249);
+    pdf.rect(margin, y - 5, contentWidth, 9, 'F');
+    pdf.setFillColor(201, 162, 75);
+    pdf.rect(margin, y - 5, 1.8, 9, 'F');
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(10);
-    pdf.setTextColor(23, 107, 77);
-    pdf.text(title, margin + 3, y + 1);
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(15, 23, 42);
+    pdf.text(title, margin + 5, y + 1);
     y += 10;
   };
 
-  pdf.setFillColor(21, 92, 67);
+  pdf.setFillColor(15, 23, 42);
   pdf.rect(0, 0, pageWidth, 43, 'F');
+  pdf.setFillColor(201, 162, 75);
+  pdf.rect(0, 43, pageWidth, 1.8, 'F');
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(9);
-  pdf.setTextColor(201, 232, 212);
-  pdf.text('SPLITWISE  /  GROUP REPORT', margin, 13);
+  pdf.setTextColor(223, 192, 118);
+  pdf.text('EKVARO  /  GROUP STATEMENT', margin, 13);
   pdf.setFontSize(22);
   pdf.setTextColor(255, 255, 255);
   pdf.text(pdf.splitTextToSize(group.name, contentWidth), margin, 25);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
-  pdf.setTextColor(225, 241, 229);
+  pdf.setTextColor(203, 213, 225);
   pdf.text(`Generated ${new Date().toLocaleString()}`, margin, 36);
-  y = 53;
+  y = 55;
 
   addSection('AT A GLANCE');
   addText(`Total spent: ${totalExpenses.toFixed(2)}     Expenses: ${expenses.length}     Members: ${members.length}`, {
@@ -95,7 +99,7 @@ async function createGroupPdf({
         .filter((participant) => participant.expense_id === expense.id)
         .map((participant) => {
           const member = members.find((candidate) => candidate.id === participant.user_id);
-          const memberName = member?.name || member?.email;
+          const memberName = member?.name || member?.email || member?.phone;
           return memberName
             ? `${memberName} ${Number(participant.amount_owed).toFixed(2)}`
             : null;
@@ -104,7 +108,7 @@ async function createGroupPdf({
       ensureSpace(18);
       addText(`${expense.description}  ·  ${Number(expense.amount).toFixed(2)}`, { size: 11, bold: true, gap: 1 });
       addText(
-        `${expense.date}  ·  Paid by ${payer?.name || payer?.email || 'Unknown member'}  ·  Split: ${splitDetails.join(', ') || 'No participants listed'}`,
+        `${expense.date}  ·  Paid by ${payer?.name || payer?.email || payer?.phone || 'Unknown member'}  ·  Split: ${splitDetails.join(', ') || 'No participants listed'}`,
         { size: 8, color: [105, 117, 109], gap: 3 },
       );
       pdf.setDrawColor(232, 236, 232);
@@ -118,7 +122,9 @@ async function createGroupPdf({
     addText('No members are listed for this group.', { color: [120, 130, 124] });
   } else {
     members.forEach((member) => {
-      addText(`${member.name || member.email}  ·  ${member.email}`, { size: 9, gap: 1 });
+      const contact = member.email || member.phone || '';
+      const label = member.name || contact || 'Member';
+      addText(contact && member.name ? `${label}  ·  ${contact}` : label, { size: 9, gap: 1 });
     });
   }
 
@@ -129,14 +135,14 @@ async function createGroupPdf({
     balances.forEach((balance) => {
       addText(`${balance.userName}: ${balance.balance >= 0 ? '+' : ''}${balance.balance.toFixed(2)}`, {
         size: 9,
-        color: balance.balance >= 0 ? [23, 107, 77] : [174, 76, 67],
+        color: balance.balance >= 0 ? [15, 118, 110] : [185, 28, 28],
       });
     });
   }
 
   addSection('SUGGESTED SETTLEMENTS');
   if (settlements.length === 0) {
-    addText('Everyone is settled up.', { color: [23, 107, 77], bold: true });
+    addText('Everyone is settled up.', { color: [15, 118, 110], bold: true });
   } else {
     settlements.forEach((settlement) => {
       addText(
@@ -149,11 +155,13 @@ async function createGroupPdf({
   const pages = pdf.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {
     pdf.setPage(page);
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(margin, pageHeight - 13, pageWidth - margin, pageHeight - 13);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
-    pdf.setTextColor(130, 140, 133);
+    pdf.setTextColor(100, 116, 139);
     pdf.text(group.name, margin, pageHeight - 8);
-    pdf.text(`${page} / ${pages}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+    pdf.text(`Page ${page} of ${pages}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
   }
 
   return pdf;

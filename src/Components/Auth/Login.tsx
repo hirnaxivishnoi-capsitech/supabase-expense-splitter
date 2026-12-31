@@ -9,16 +9,18 @@ interface LoginFormProps {
   mode?: 'login' | 'signup';
 }
 
-type AuthMethod = 'email' | 'phone';
+// Phone auth is temporarily disabled (requires a paid SMS provider in Supabase).
+// Uncomment to re-enable later.
+// type AuthMethod = 'email' | 'phone';
 
 export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormProps) {
-  const [authMethod, setAuthMethod] = useState<AuthMethod>('email');
+  // const [authMethod, setAuthMethod] = useState<AuthMethod>('email');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
+  // const [phone, setPhone] = useState('');
+  // const [otp, setOtp] = useState('');
+  // const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'error' | 'success'>('success');
@@ -58,14 +60,22 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
     setLoading(false);
   };
 
+  /*
   const handlePhoneSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const normalizedPhone = phone.replace(/[\s()-]/g, '');
+    if (!/^\+\d{8,15}$/.test(normalizedPhone)) {
+      setMessageType('error');
+      setMessage('Enter a valid phone number with country code (e.g. +919876543210).');
+      return;
+    }
+
     setLoading(true);
     setMessage('');
 
     if (!otpSent) {
       const { error } = await supabase.auth.signInWithOtp({
-        phone,
+        phone: normalizedPhone,
         options: isSignUp ? { data: { name: name.trim() } } : undefined,
       });
 
@@ -73,14 +83,15 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
         setMessageType('error');
         setMessage(error.message);
       } else {
+        setPhone(normalizedPhone);
         setOtpSent(true);
         setMessageType('success');
         setMessage('Verification code sent. Check your phone.');
       }
     } else {
       const { data, error } = await supabase.auth.verifyOtp({
-        phone,
-        token: otp,
+        phone: normalizedPhone,
+        token: otp.trim(),
         type: 'sms',
       });
 
@@ -101,13 +112,14 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
     setOtpSent(false);
     setOtp('');
   };
+  */
 
   return (
     <div className="auth-page">
       <header className="auth-topbar">
-        <Link to="/login" className="brand">
+        <Link to="/" className="brand">
           <span className="brand-mark" aria-hidden="true">↗</span>
-          <span>Splitwise</span>
+          <span>Ekvaro</span>
         </Link>
         <span className="auth-topbar-note">Simple, fair expense sharing</span>
       </header>
@@ -131,13 +143,14 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
           <div className="auth-form-card">
             <span className="auth-form-icon" aria-hidden="true">{isSignUp ? '✦' : '↗'}</span>
             <p className="eyebrow">{isSignUp ? 'GET STARTED' : 'WELCOME BACK'}</p>
-            <h2>{isSignUp ? 'Create your account' : 'Sign in to Splitwise'}</h2>
+            <h2>{isSignUp ? 'Create your account' : 'Sign in to Ekvaro'}</h2>
             <p className="auth-form-intro">
               {isSignUp
                 ? 'A better way to keep shared spending in sync.'
                 : 'Your groups and expenses are right where you left them.'}
             </p>
 
+            {/* Phone auth tab temporarily disabled — uncomment with handlePhoneSubmit to re-enable
             <div className="auth-method-tabs" role="tablist" aria-label="Sign-in method">
               <button
                 type="button"
@@ -158,118 +171,63 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
                 Phone
               </button>
             </div>
+            */}
 
-            {authMethod === 'email' ? (
-              <form className="auth-form" onSubmit={handleEmailSubmit}>
-                {isSignUp && (
-                  <div className="auth-field">
-                    <label htmlFor="signup-name">Your name</label>
-                    <input
-                      id="signup-name"
-                      className="modern-input"
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      placeholder="Alex Morgan"
-                      autoComplete="name"
-                      required
-                    />
-                  </div>
-                )}
+            <form className="auth-form" onSubmit={handleEmailSubmit}>
+              {isSignUp && (
                 <div className="auth-field">
-                  <label htmlFor="auth-email">Email address</label>
+                  <label htmlFor="signup-name">Your name</label>
                   <input
-                    id="auth-email"
+                    id="signup-name"
                     className="modern-input"
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
-                    autoComplete="email"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Alex Morgan"
+                    autoComplete="name"
                     required
                   />
                 </div>
-                <div className="auth-field">
-                  <label htmlFor="auth-password">Password</label>
-                  <input
-                    id="auth-password"
-                    className="modern-input"
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="At least 6 characters"
-                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                    minLength={6}
-                    required
-                  />
-                </div>
-                <button className="primary-action auth-submit" type="submit" disabled={loading}>
-                  {loading
-                    ? 'Please wait…'
-                    : isSignUp ? 'Create account' : 'Sign in'}
-                  {!loading && <span aria-hidden="true">→</span>}
-                </button>
-              </form>
-            ) : (
+              )}
+              <div className="auth-field">
+                <label htmlFor="auth-email">Email address</label>
+                <input
+                  id="auth-email"
+                  className="modern-input"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  required
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="auth-password">Password</label>
+                <input
+                  id="auth-password"
+                  className="modern-input"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="At least 6 characters"
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                  minLength={6}
+                  required
+                />
+              </div>
+              <button className="primary-action auth-submit" type="submit" disabled={loading}>
+                {loading
+                  ? 'Please wait…'
+                  : isSignUp ? 'Create account' : 'Sign in'}
+                {!loading && <span aria-hidden="true">→</span>}
+              </button>
+            </form>
+
+            {/* Phone OTP form temporarily disabled
               <form className="auth-form" onSubmit={handlePhoneSubmit}>
-                {isSignUp && (
-                  <div className="auth-field">
-                    <label htmlFor="phone-signup-name">Your name</label>
-                    <input
-                      id="phone-signup-name"
-                      className="modern-input"
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      placeholder="Alex Morgan"
-                      required
-                    />
-                  </div>
-                )}
-                <div className="auth-field">
-                  <label htmlFor="auth-phone">Phone number</label>
-                  <input
-                    id="auth-phone"
-                    className="modern-input"
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    placeholder="+1 555 010 1234"
-                    autoComplete="tel"
-                    disabled={otpSent || loading}
-                    required
-                  />
-                </div>
-                {otpSent && (
-                  <div className="auth-field">
-                    <label htmlFor="auth-otp">Verification code</label>
-                    <input
-                      id="auth-otp"
-                      className="modern-input"
-                      value={otp}
-                      onChange={(event) => setOtp(event.target.value)}
-                      placeholder="Enter your code"
-                      autoComplete="one-time-code"
-                      required
-                    />
-                  </div>
-                )}
-                <button className="primary-action auth-submit" type="submit" disabled={loading}>
-                  {loading ? 'Please wait…' : otpSent ? 'Verify and continue' : 'Send verification code'}
-                  {!loading && <span aria-hidden="true">→</span>}
-                </button>
-                {otpSent && (
-                  <button
-                    className="auth-text-button"
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp('');
-                    }}
-                  >
-                    Change phone number
-                  </button>
-                )}
+                ...
               </form>
-            )}
+            */}
 
             {message && (
               <p className={messageType === 'error' ? 'auth-message error' : 'auth-message success'} role="status">
@@ -278,12 +236,16 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
             )}
 
             <p className="auth-switch">
-              {isSignUp ? 'Already have an account?' : 'New to Splitwise?'}{' '}
+              {isSignUp ? 'Already have an account?' : 'New to Ekvaro?'}{' '}
               <Link to={isSignUp ? '/login' : '/signup'}>
                 {isSignUp ? 'Sign in' : 'Create an account'}
               </Link>
             </p>
-            <p className="auth-terms">By continuing, you agree to use Splitwise responsibly with your group.</p>
+            <p className="auth-terms">
+              By continuing, you agree to our{' '}
+              <Link to="/terms">Terms &amp; Conditions</Link> and{' '}
+              <Link to="/privacy">Privacy Policy</Link>.
+            </p>
           </div>
         </section>
       </main>

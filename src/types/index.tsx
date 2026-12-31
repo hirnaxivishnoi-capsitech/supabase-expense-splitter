@@ -1,6 +1,7 @@
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
+  phone?: string | null;
   name: string;
   created_at: string;
 }
@@ -57,4 +58,15 @@ export interface Settlement {
   toUserId: string;
   toUserName: string;
   amount: number;
+}
+
+export interface RecordedSettlement {
+  id: string;
+  group_id: string;
+  from_user_id: string;
+  to_user_id: string;
+  amount: number;
+  note?: string | null;
+  settled_at: string;
+  created_by: string;
 }

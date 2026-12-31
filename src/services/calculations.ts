@@ -1,10 +1,11 @@
-import type { Balance, Expense, ExpenseParticipant, Settlement, User } from "../types";
+import type { Balance, Expense, ExpenseParticipant, RecordedSettlement, Settlement, User } from "../types";
 
 
 export function calculateBalances(
   expenses: Expense[],
   participants: ExpenseParticipant[],
-  users: User[]
+  users: User[],
+  recordedSettlements: RecordedSettlement[] = [],
 ): Balance[] {
   const balances = new Map<string, number>();
 
@@ -18,10 +19,15 @@ export function calculateBalances(
       (balances.get(participant.user_id) ?? 0) - Number(participant.amount_owed),
     );
   });
+  recordedSettlements.forEach((settlement) => {
+    const amount = Number(settlement.amount);
+    balances.set(settlement.from_user_id, (balances.get(settlement.from_user_id) ?? 0) + amount);
+    balances.set(settlement.to_user_id, (balances.get(settlement.to_user_id) ?? 0) - amount);
+  });
 
   return users.map((user) => ({
     userId: user.id,
-    userName: user.name || user.email,
+    userName: user.name || user.email || user.phone || 'Member',
     balance: Math.round((balances.get(user.id) ?? 0) * 100) / 100,
   }));
 }

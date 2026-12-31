@@ -31,7 +31,7 @@ export default function Dashboard() {
   return (
     <div className="app-shell">
       <Header
-        title="Splitwise"
+        title="Ekvaro"
         action={
           <>
             <Link to="/profile" className="profile-shortcut" aria-label="View your profile">

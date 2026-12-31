@@ -9,14 +9,27 @@ import SettlementView from '../Settlement/SettlementView';
 import { supabase } from '../../supabase-client';
 import { useAuth } from '../../hooks/useAuth';
 import { useExpenses } from '../../hooks/useExpenses';
+import { useSettlements } from '../../hooks/useSettlements';
 import { calculateBalances, calculateSettlements } from '../../services/calculations';
-import type { ExpenseParticipant, Group, User } from '../../types';
+import type { ExpenseParticipant, Group, Settlement, User } from '../../types';
+
+// Phone lookup is temporarily disabled along with phone auth.
+// Uncomment when re-enabling phone sign-in.
+// function normalizePhoneInput(raw: string): string {
+//   return raw.replace(/[\s()-]/g, '');
+// }
 
 export default function GroupDetail() {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { expenses, loading: expensesLoading, addExpense } = useExpenses(groupId);
+  const { expenses, loading: expensesLoading, error: expensesError, addExpense } = useExpenses(groupId);
+  const {
+    recordedSettlements,
+    error: settlementsError,
+    recordSettlement,
+    deleteSettlement,
+  } = useSettlements(groupId);
   const [group, setGroup] = useState<Group | null>(null);
   const [members, setMembers] = useState<User[]>([]);
   const [participants, setParticipants] = useState<ExpenseParticipant[]>([]);
@@ -34,6 +47,7 @@ export default function GroupDetail() {
   useEffect(() => {
     if (!groupId) return;
 
+    let active = true;
     const loadGroup = async () => {
       setLoading(true);
       setError('');
@@ -44,6 +58,7 @@ export default function GroupDetail() {
         .eq('id', groupId)
         .single();
 
+      if (!active) return;
       if (groupError || !groupData) {
         setError(groupError?.message ?? 'Group not found');
         setLoading(false);
@@ -57,6 +72,7 @@ export default function GroupDetail() {
         .select('user_id')
         .eq('group_id', groupId);
 
+      if (!active) return;
       if (memberError) {
         setError(memberError.message);
         setLoading(false);
@@ -70,61 +86,99 @@ export default function GroupDetail() {
           .from('users')
           .select('*')
           .in('id', userIds);
+        if (!active) return;
         memberUsers = (profileRows as User[]) ?? [];
       }
 
       if (memberUsers.length === 0 && user && userIds.includes(user.id)) {
         memberUsers = [{
           id: user.id,
-          email: user.email ?? '',
-          name: user.user_metadata?.name ?? user.email ?? 'You',
+          email: user.email ?? null,
+          phone: user.phone ?? null,
+          name: user.user_metadata?.name ?? user.email ?? user.phone ?? 'You',
           created_at: user.created_at,
         }];
       }
       setMembers(memberUsers);
-
-      const expenseIds = expenses.map((expense) => expense.id);
-      if (expenseIds.length > 0) {
-        const { data: participantRows } = await supabase
-          .from('expense_participants')
-          .select('*')
-          .in('expense_id', expenseIds);
-        setParticipants((participantRows as ExpenseParticipant[]) ?? []);
-      } else {
-        setParticipants([]);
-      }
       setLoading(false);
     };
 
     void loadGroup();
-  }, [groupId, user, expenses]);
+    return () => {
+      active = false;
+    };
+  }, [groupId, user]);
 
-  const balances = calculateBalances(expenses, participants, members);
+  useEffect(() => {
+    const expenseIds = expenses.map((expense) => expense.id);
+    if (expenseIds.length === 0) {
+      setParticipants([]);
+      return;
+    }
+
+    let active = true;
+    const loadParticipants = async () => {
+      const { data: participantRows } = await supabase
+        .from('expense_participants')
+        .select('*')
+        .in('expense_id', expenseIds);
+      if (active) {
+        setParticipants((participantRows as ExpenseParticipant[]) ?? []);
+      }
+    };
+
+    void loadParticipants();
+    return () => {
+      active = false;
+    };
+  }, [expenses]);
+
+  const balances = calculateBalances(expenses, participants, members, recordedSettlements);
   const settlements = calculateSettlements(balances);
   const totalExpenses = expenses.reduce((total, expense) => total + Number(expense.amount), 0);
+
+  const handleSettle = async (settlement: Settlement): Promise<boolean> => {
+    if (!groupId) return false;
+    return recordSettlement({
+      group_id: groupId,
+      from_user_id: settlement.fromUserId,
+      to_user_id: settlement.toUserId,
+      amount: settlement.amount,
+    });
+  };
 
   const handleExpenseAdded = async (draft: {
     payer_id: string;
     amount: number;
     description: string;
     participant_ids: string[];
-  }) => {
-    if (!groupId) return;
-    await addExpense({ group_id: groupId, ...draft, date: new Date().toISOString().slice(0, 10) });
+  }): Promise<boolean> => {
+    if (!groupId) return false;
+    const created = await addExpense({ group_id: groupId, ...draft, date: new Date().toISOString().slice(0, 10) });
+    return created !== null;
   };
 
   const handleAddMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!groupId || !memberEmail.trim()) return;
 
-    const email = memberEmail.trim().toLowerCase();
+    const identifier = memberEmail.trim();
+    // Phone lookup temporarily disabled:
+    // const isEmail = identifier.includes('@');
+    // const normalized = isEmail ? identifier.toLowerCase() : normalizePhoneInput(identifier);
+    // if (!isEmail && !/^\+\d{8,15}$/.test(normalized)) {
+    //   setMemberMessage('Enter a valid email or phone number with country code (e.g. +919876543210).');
+    //   return;
+    // }
+    const normalized = identifier.toLowerCase();
+
     setAddingMember(true);
     setMemberMessage('');
 
     const { data: profile, error: profileError } = await supabase
       .from('users')
-      .select('id, email, name, created_at')
-      .eq('email', email)
+      .select('id, email, phone, name, created_at')
+      .eq('email', normalized)
       .maybeSingle();
 
     if (profileError) {
@@ -157,7 +211,7 @@ export default function GroupDetail() {
 
     setMembers((current) => [...current, profile as User]);
     setMemberEmail('');
-    setMemberMessage(`${profile.name || profile.email} added to the group.`);
+    setMemberMessage(`${profile.name || profile.email || profile.phone || 'Member'} added to the group.`);
     setAddingMember(false);
   };
 
@@ -201,7 +255,6 @@ export default function GroupDetail() {
       .eq('created_by', user.id)
       .select('*')
       .maybeSingle();
-debugger;
     if (archiveError) {
       setGroupActionMessage(`Could not archive this group: ${archiveError.message}`);
     } else if (!data) {
@@ -237,7 +290,7 @@ debugger;
   return (
     <div className="app-shell">
       <Header
-        title="Splitwise"
+        title="Ekvaro"
         action={
           <>
             <Link to="/profile" className="profile-shortcut">Profile</Link>
@@ -251,7 +304,9 @@ debugger;
         <button type="button" className="back-link" onClick={() => navigate('/dashboard')}>
           ← Back to your groups
         </button>
-        {error && <p className="message-error" role="alert">{error}</p>}
+        {(error || expensesError || settlementsError) && (
+          <p className="message-error" role="alert">{error || expensesError || settlementsError}</p>
+        )}
         {loading ? (
           <div className="empty-state"><p>Getting your group ready…</p></div>
         ) : group ? (
@@ -357,17 +412,21 @@ debugger;
               </div>
               <div className="members-content">
                 <div className="member-chips">
-                  {members.map((member) => (
-                    <div className="member-chip" key={member.id}>
-                      <span className="member-avatar" aria-hidden="true">
-                        {(member.name || member.email).slice(0, 1).toUpperCase()}
-                      </span>
-                      <span>
-                        <strong>{member.name || member.email}</strong>
-                        {member.name && <small>{member.email}</small>}
-                      </span>
-                    </div>
-                  ))}
+                  {members.map((member) => {
+                    const label = member.name || member.email || member.phone || 'Member';
+                    const subtitle = member.email || member.phone || '';
+                    return (
+                      <div className="member-chip" key={member.id}>
+                        <span className="member-avatar" aria-hidden="true">
+                          {label.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span>
+                          <strong>{label}</strong>
+                          {member.name && subtitle && <small>{subtitle}</small>}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
                 {!isArchived ? (
                   <form className="add-member-form" onSubmit={handleAddMember}>
@@ -391,6 +450,7 @@ debugger;
                         memberMessage.startsWith("Couldn't")
                           || memberMessage.startsWith('No registered')
                           || memberMessage.startsWith('That person')
+                          || memberMessage.startsWith('Enter a valid')
                           ? 'message-error'
                           : 'member-success'
                       } role="status">
@@ -418,7 +478,15 @@ debugger;
                     <ExpenseList expenses={expenses} />
                   )}
                 </section>
-                <SettlementView balances={balances} settlements={settlements} />
+                <SettlementView
+                  balances={balances}
+                  settlements={settlements}
+                  recordedSettlements={recordedSettlements}
+                  members={members}
+                  currentUserId={user?.id}
+                  onSettle={handleSettle}
+                  onUndoSettlement={deleteSettlement}
+                />
               </div>
               <AddExpense
                 group={group}
@@ -427,9 +495,19 @@ debugger;
               />
             </div>
             ) : (
-              <section className="surface-card archived-notice">
-                Expenses and balances remain available above. Restore the group to add expenses again.
-              </section>
+              <>
+                <SettlementView
+                  balances={balances}
+                  settlements={settlements}
+                  recordedSettlements={recordedSettlements}
+                  members={members}
+                  currentUserId={user?.id}
+                  readOnly
+                />
+                <section className="surface-card archived-notice">
+                  Expenses, settlements, and balances remain available above. Restore the group to make changes again.
+                </section>
+              </>
             )}
           </>
         ) : null}

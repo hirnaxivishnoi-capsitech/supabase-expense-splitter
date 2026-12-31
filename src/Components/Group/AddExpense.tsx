@@ -10,7 +10,7 @@ interface AddExpenseProps {
     amount: number;
     description: string;
     participant_ids: string[];
-  }) => Promise<void> | void;
+  }) => Promise<boolean> | boolean;
 }
 
 
@@ -23,8 +23,13 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setParticipantIds(members.map((member) => member.id));
-    setPayerId((current) => current || members[0]?.id || '');
+    const memberIds = members.map((member) => member.id);
+    setParticipantIds((current) => {
+      if (current.length === 0) return memberIds;
+      const validCurrent = current.filter((id) => memberIds.includes(id));
+      return validCurrent.length > 0 ? validCurrent : memberIds;
+    });
+    setPayerId((current) => (memberIds.includes(current) ? current : memberIds[0] ?? ''));
   }, [members]);
 
   const toggleParticipant = (userId: string) => {
@@ -44,15 +49,19 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
 
     setSaving(true);
     setError('');
-    await onExpenseAdded?.({
+    const saved = await onExpenseAdded?.({
       payer_id: payerId,
       amount: Number(amount),
       description: description.trim(),
       participant_ids: participantIds,
     });
-    setDescription('');
-    setAmount('');
-    setParticipantIds(members.map((member) => member.id));
+    if (saved !== false) {
+      setDescription('');
+      setAmount('');
+      setParticipantIds(members.map((member) => member.id));
+    } else {
+      setError('Could not save this expense. Please try again.');
+    }
     setSaving(false);
   };
 
@@ -101,7 +110,7 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
           >
             <option value="">Choose a member</option>
             {members.map((member) => (
-              <option key={member.id} value={member.id}>{member.name || member.email}</option>
+              <option key={member.id} value={member.id}>{member.name || member.email || member.phone || 'Member'}</option>
             ))}
           </select>
         </div>
@@ -114,7 +123,7 @@ export default function AddExpense({ group, members, onExpenseAdded }: AddExpens
                 checked={participantIds.includes(member.id)}
                 onChange={() => toggleParticipant(member.id)}
               />{' '}
-              {member.name || member.email}
+              {member.name || member.email || member.phone || 'Member'}
             </label>
           ))}
         </div>

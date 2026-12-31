@@ -139,6 +139,14 @@ import Dashboard from './Components/Dashboard/Dashboard';
 import GroupDetail from './Components/Group/GroupDetail';
 import SignUp from './Components/Auth/SignUp';
 import Profile from './Components/Profile';
+import LandingPage from './Components/Landing/LandingPage';
+import PrivacyPolicy from './Components/Legal/PrivacyPolicy';
+import TermsOfService from './Components/Legal/TermsOfService';
+import FeaturesPage from './Components/Pages/FeaturesPage';
+import HowItWorksPage from './Components/Pages/HowItWorksPage';
+import FaqPage from './Components/Pages/FaqPage';
+import GuidesPage from './Components/Pages/GuidesPage';
+import ArticlePage from './Components/Pages/ArticlePage';
 
 function LoginRoute() {
   const navigate = useNavigate();
@@ -155,8 +163,16 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/guides" element={<GuidesPage />} />
+          <Route path="/guides/:slug" element={<ArticlePage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/login" element={<LoginRoute />} />
           <Route path="/signup" element={<SignUp />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
 
           {/* Protected routes */}
           <Route element={<ProtectedRoute />}>
@@ -165,11 +181,8 @@ function App() {
             <Route path="/profile" element={<Profile />} />
           </Route>
 
-          {/* Default route */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
           {/* Fallback */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
