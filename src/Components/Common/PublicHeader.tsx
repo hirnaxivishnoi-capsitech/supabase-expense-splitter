@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import BrandMark from './BrandMark';
 
 export default function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -8,7 +9,7 @@ export default function PublicHeader() {
   return (
     <header className="topbar public-topbar">
       <Link to="/" className="brand" onClick={closeMenu}>
-        <span className="brand-mark" aria-hidden="true">↗</span>
+        <span className="brand-mark"><BrandMark /></span>
         <span>Ekvaro</span>
       </Link>
 

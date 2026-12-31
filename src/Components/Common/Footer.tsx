@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import BrandMark from './BrandMark';
 
 export const CONTACT_EMAIL = 'hirnaxiv10@gmail.com';
 
@@ -8,7 +9,7 @@ export default function Footer() {
       <div className="site-footer-grid">
         <div className="site-footer-brand">
           <Link to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">↗</span>
+            <span className="brand-mark"><BrandMark /></span>
             <span>Ekvaro</span>
           </Link>
           <p>

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../supabase-client';
+import BrandMark from '../Common/BrandMark';
 
 interface LoginFormProps {
   onAuthSuccess: (session: Session | null) => void;
@@ -118,7 +119,7 @@ export default function LoginForm({ onAuthSuccess, mode = 'login' }: LoginFormPr
     <div className="auth-page">
       <header className="auth-topbar">
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">↗</span>
+          <span className="brand-mark"><BrandMark /></span>
           <span>Ekvaro</span>
         </Link>
         <span className="auth-topbar-note">Simple, fair expense sharing</span>
